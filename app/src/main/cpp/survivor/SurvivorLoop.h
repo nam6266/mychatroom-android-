@@ -30,7 +30,7 @@ public:
     void setJoystick(float x, float y);
     void restart();
 
-    int writeSnapshot(float *out, int capacity) const;
+    int copySnapshotTo(float *out, int capacity) const;
 
 private:
     using Clock = std::chrono::steady_clock;

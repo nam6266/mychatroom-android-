@@ -32,7 +32,7 @@ public:
     void movePlayerBy(float dx);
     void restart();
 
-    int writeSnapshot(float *out, int capacity) const;
+    int copySnapshotTo(float *out, int capacity) const;
 
 private:
     using Clock = std::chrono::steady_clock;
