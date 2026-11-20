@@ -11,12 +11,12 @@
 
 class SurvivorLoop {
 public:
-    enum State : int { Running = 0, Paused = 1, GameOver = 2 };
+    enum State : int { Running = 0, Paused = 1, GameOver = 2, LevelUp = 3 };
 
-    static constexpr int kHeaderSize = 13;
+    static constexpr int kHeaderSize = 27;
 
     SurvivorLoop(int ticksPerSecond, std::size_t maxEnemies, std::size_t maxBullets,
-                 std::size_t maxBlasts);
+                 std::size_t maxBlasts, std::size_t maxOrbs);
     ~SurvivorLoop();
 
     SurvivorLoop(const SurvivorLoop &) = delete;
@@ -29,6 +29,7 @@ public:
     void setScreen(float width, float height);
     void setJoystick(float x, float y);
     void restart();
+    void chooseUpgrade(int upgrade);
 
     int copySnapshotTo(float *out, int capacity) const;
 
@@ -40,6 +41,7 @@ private:
         bool hasScreen = false;
         float joyX = 0.0F, joyY = 0.0F;
         bool restart = false;
+        int upgrade = 0;
     };
 
     struct Snapshot {
@@ -51,8 +53,23 @@ private:
         std::vector<float> enemies;
         std::vector<float> bullets;
         std::vector<float> blasts;
+        std::vector<float> orbs;
         int kills = 0;
         float time = 0.0F;
+        int level = 1;
+        int exp = 0;
+        int expNeeded = 1;
+        int laserLevel = 1;
+        int ultimate = 0;
+        int offered = 0;
+        float bulletLength = 0.0F;
+        float beamAngle = 0.0F;
+        float prevBeamAngle = 0.0F;
+        float beamStart = 0.0F;
+        float beamLength = 0.0F;
+        float beamThickness = 0.0F;
+        float orbSize = 0.0F;
+        float nukeFlash = 0.0F;
         Clock::time_point tickTime{};
     };
 

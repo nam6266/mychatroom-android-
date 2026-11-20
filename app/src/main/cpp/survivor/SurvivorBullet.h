@@ -14,22 +14,31 @@ struct SurvivorBulletState {
 
 class SurvivorBullets {
 public:
+    static constexpr int kMaxLevel = 6;
+
     explicit SurvivorBullets(std::size_t maxCount);
 
     void reset(float screenWidth, float screenHeight);
+    void setLevel(int level);
     void beginTick();
     void update(float dt);
-    void fire(float x, float y, float dirX, float dirY);
+    void fire(float x, float y, float dirX, float dirY, float speedScale = 1.0F);
 
     std::vector<SurvivorBulletState> &bullets() { return m_bullets; }
     const std::vector<SurvivorBulletState> &bullets() const { return m_bullets; }
-    float size() const { return m_size; }
-    float hitRadius() const { return m_size * 0.6F; }
+    int level() const { return m_level; }
+    float length() const { return m_length; }
+    float thickness() const;
+    float hitRadius() const;
+    float headOffset() const;
     float range() const { return m_range; }
 
 private:
     std::vector<SurvivorBulletState> m_bullets;
-    float m_size = 0.0F, m_speed = 0.0F, m_range = 0.0F;
+    int m_level = 1;
+    float m_length = 0.0F;
+    float m_speed = 0.0F;
+    float m_range = 0.0F;
 };
 
 #endif

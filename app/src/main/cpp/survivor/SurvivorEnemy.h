@@ -11,7 +11,7 @@ struct SurvivorEnemyState {
     float prevX = 0.0F, prevY = 0.0F;
     float age = 0.0F;
     float hitFlash = 0.0F;
-    int hp = 0;
+    float hp = 0.0F;
     bool active = false;
 };
 
@@ -26,7 +26,10 @@ public:
 
     int nearest(float x, float y, float maxDistance) const;
     int touching(float x, float y, float radius) const;
-    bool damage(int index, float *hitX, float *hitY);
+    void touchingSegment(float x0, float y0, float x1, float y1, float halfWidth,
+                         std::vector<int> &out) const;
+    void destroyInRect(float minX, float minY, float maxX, float maxY, std::vector<float> &outXY);
+    bool damage(int index, float amount, float *hitX, float *hitY);
 
     const std::vector<SurvivorEnemyState> &enemies() const { return m_enemies; }
     float size() const { return m_size; }
