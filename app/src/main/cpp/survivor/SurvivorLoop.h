@@ -9,19 +9,10 @@
 #include <vector>
 #include "SurvivorWorld.h"
 
-// Runs SurvivorWorld on its own thread at a fixed tick rate - the same design
-// as GameLoop (Alien Shooter): input from the UI thread is queued under one
-// mutex, the latest state is published under another, so the two threads never
-// touch the world at the same time.
 class SurvivorLoop {
 public:
     enum State : int { Running = 0, Paused = 1, GameOver = 2 };
 
-    // Layout written by writeSnapshot(). Positions are WORLD coordinates (px):
-    //   [0] state  [1] playerX  [2] playerY  [3] playerAngle (rad, 0 = up, clockwise)
-    //   [4] playerSize  [5] enemySize  [6] enemyCount  [7] bulletSize  [8] bulletCount
-    //   [9] blastSize  [10] blastCount  [11] kills  [12] seconds survived
-    //   [13..] enemy x,y,animTime,hitFlash(0/1) | bullet x,y,angle | blast x,y,progress
     static constexpr int kHeaderSize = 13;
 
     SurvivorLoop(int ticksPerSecond, std::size_t maxEnemies, std::size_t maxBullets,
@@ -35,12 +26,10 @@ public:
     void stop();
     void setPaused(bool paused);
 
-    // Called from the UI thread.
     void setScreen(float width, float height);
     void setJoystick(float x, float y);
     void restart();
 
-    // Called from the UI thread once per rendered frame. Returns floats written.
     int writeSnapshot(float *out, int capacity) const;
 
 private:
@@ -49,7 +38,7 @@ private:
     struct PendingInput {
         float width = 0.0F, height = 0.0F;
         bool hasScreen = false;
-        float joyX = 0.0F, joyY = 0.0F;   // latest stick position (not summed: it's a state)
+        float joyX = 0.0F, joyY = 0.0F;
         bool restart = false;
     };
 
@@ -59,9 +48,9 @@ private:
         float angle = 0.0F, prevAngle = 0.0F;
         float size = 0.0F;
         float enemySize = 0.0F, bulletSize = 0.0F, blastSize = 0.0F, blastDuration = 1.0F;
-        std::vector<float> enemies;   // x, prevX, y, prevY, age, flashing
-        std::vector<float> bullets;   // x, prevX, y, prevY, angle
-        std::vector<float> blasts;    // x, y, age
+        std::vector<float> enemies;
+        std::vector<float> bullets;
+        std::vector<float> blasts;
         int kills = 0;
         float time = 0.0F;
         Clock::time_point tickTime{};
@@ -73,7 +62,7 @@ private:
 
     const int m_ticksPerSecond;
     const Clock::duration m_tickDuration;
-    SurvivorWorld m_world;   // logic thread only
+    SurvivorWorld m_world;
 
     std::thread m_thread;
     std::atomic<bool> m_running{false};
@@ -88,4 +77,4 @@ private:
     Snapshot m_snapshot;
 };
 
-#endif //MY_CHATROOM_SURVIVORLOOP_H
+#endif

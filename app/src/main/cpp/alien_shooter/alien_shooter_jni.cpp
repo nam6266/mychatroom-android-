@@ -1,8 +1,3 @@
-// JNI bridge between com.example.mychatroom.engine.GameEngine (Kotlin) and GameLoop.
-//
-// Each GameEngine owns one GameLoop through an opaque jlong handle, so every
-// new game starts fresh and nothing is kept in global variables.
-
 #include <jni.h>
 #include <vector>
 #include "GameLoop.h"
@@ -14,7 +9,6 @@ namespace {
 }
 
 extern "C" {
-
 JNIEXPORT jlong JNICALL
 Java_com_example_mychatroom_engine_GameEngine_nativeCreate(JNIEnv *, jobject,
                                                            jint ticksPerSecond, jint maxEnemies,
@@ -33,7 +27,7 @@ Java_com_example_mychatroom_engine_GameEngine_nativeCreate(JNIEnv *, jobject,
 
 JNIEXPORT void JNICALL
 Java_com_example_mychatroom_engine_GameEngine_nativeDestroy(JNIEnv *, jobject, jlong handle) {
-    delete loopFrom(handle);   // ~GameLoop stops and joins the logic thread
+    delete loopFrom(handle);
 }
 
 JNIEXPORT void JNICALL
@@ -64,8 +58,6 @@ Java_com_example_mychatroom_engine_GameEngine_nativeRestart(JNIEnv *, jobject, j
     loopFrom(handle)->restart();
 }
 
-// Fills a FloatArray the Kotlin side allocates once, so rendering a frame
-// creates no Java objects (the old getEnemy() made 21 arrays per frame).
 JNIEXPORT jint JNICALL
 Java_com_example_mychatroom_engine_GameEngine_nativeGetSnapshot(JNIEnv *env, jobject, jlong handle,
                                                                 jfloatArray out) {
@@ -79,5 +71,4 @@ Java_com_example_mychatroom_engine_GameEngine_nativeGetSnapshot(JNIEnv *env, job
     env->SetFloatArrayRegion(out, 0, written, scratch.data());
     return written;
 }
-
-} // extern "C"
+}

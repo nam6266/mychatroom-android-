@@ -4,22 +4,21 @@
 
 namespace {
     constexpr float kTwoPi = 6.28318530718F;
-    constexpr float kSizeOfScreenWidth = 0.16F;   // UFO width on screen
-    constexpr float kHitRadiusOfSize = 0.42F;     // round-ish saucer + dome
-    constexpr float kFirstSpawnSec = 5.0F;        // a few seconds of meteors first
-    constexpr float kSpawnMinSec = 4.0F;          // then one every 4-7 s
+    constexpr float kSizeOfScreenWidth = 0.16F;
+    constexpr float kHitRadiusOfSize = 0.42F;
+    constexpr float kFirstSpawnSec = 5.0F;
+    constexpr float kSpawnMinSec = 4.0F;
     constexpr float kSpawnMaxSec = 7.0F;
     constexpr int kMaxAliveAtOnce = 3;
-    constexpr int kMinHp = 10;                    // hits needed to destroy one: 10-15
+    constexpr int kMinHp = 10;
     constexpr int kMaxHp = 15;
-    constexpr float kHitFlashSec = 0.10F;         // orange dome after each hit
-    // Path, as fractions of the screen, per second where it's a speed.
-    constexpr float kFallSpeedOfHeight = 0.07F;   // ~14 s to drift across the screen
+    constexpr float kHitFlashSec = 0.10F;
+    constexpr float kFallSpeedOfHeight = 0.07F;
     constexpr float kSwayMinOfWidth = 0.18F;
     constexpr float kSwayMaxOfWidth = 0.32F;
-    constexpr float kSwayMinFreq = 0.25F;         // one full sway every 2.5-4 s
+    constexpr float kSwayMinFreq = 0.25F;
     constexpr float kSwayMaxFreq = 0.40F;
-    constexpr float kBobOfHeight = 0.05F;         // loops up and down while weaving
+    constexpr float kBobOfHeight = 0.05F;
 }
 
 Aliens::Aliens(std::size_t maxCount) : m_aliens(maxCount) {}
@@ -44,7 +43,6 @@ void Aliens::beginTick() {
 void Aliens::place(AlienState &a) const {
     const float w = kTwoPi * a.swayFreq;
     a.x = a.centerX + a.swayAmp * std::sin(w * a.age + a.phase);
-    // vertical bob at twice the sway speed -> figure-8 loops
     a.y = a.entryY + a.fallSpeed * a.age + a.bobAmp * std::sin(2.0F * w * a.age + a.phase);
 }
 
@@ -53,7 +51,6 @@ void Aliens::spawn(AlienState &a, std::mt19937 &rng) const {
     const float half = m_size * 0.5F;
     a = AlienState{};
     a.swayAmp = m_screenWidth * (kSwayMinOfWidth + (kSwayMaxOfWidth - kSwayMinOfWidth) * unit(rng));
-    // keep the whole sway on screen
     const float minCenter = half + a.swayAmp;
     const float maxCenter = std::max(minCenter, m_screenWidth - half - a.swayAmp);
     a.centerX = minCenter + (maxCenter - minCenter) * unit(rng);
@@ -61,12 +58,12 @@ void Aliens::spawn(AlienState &a, std::mt19937 &rng) const {
     a.bobAmp = m_screenHeight * kBobOfHeight;
     a.phase = kTwoPi * unit(rng);
     a.fallSpeed = m_screenHeight * kFallSpeedOfHeight;
-    a.entryY = -m_size;            // starts just above the top edge
+    a.entryY = -m_size;
     std::uniform_int_distribution<int> hpDist(kMinHp, kMaxHp);
     a.hp = hpDist(rng);
     a.active = true;
     place(a);
-    a.prevX = a.x;                 // no interpolation streak from the old position
+    a.prevX = a.x;
     a.prevY = a.y;
 }
 
@@ -79,7 +76,7 @@ void Aliens::update(float dt, std::mt19937 &rng) {
         a.hitFlash = std::max(0.0F, a.hitFlash - dt);
         place(a);
         if (a.y - m_size > m_screenHeight) {
-            a.active = false;   // flew off the bottom
+            a.active = false;
         }
     }
 
@@ -94,7 +91,7 @@ void Aliens::update(float dt, std::mt19937 &rng) {
             std::uniform_real_distribution<float> next(kSpawnMinSec, kSpawnMaxSec);
             m_spawnTimer = next(rng);
         } else {
-            m_spawnTimer = 0.5F;   // busy sky: try again shortly
+            m_spawnTimer = 0.5F;
         }
     }
 }
@@ -111,10 +108,10 @@ AlienHit Aliens::damage(int index, float *hitX, float *hitY) {
     AlienState &a = m_aliens[static_cast<std::size_t>(index)];
     --a.hp;
     if (a.hp > 0) {
-        a.hitFlash = kHitFlashSec;   // still flying: just flash
+        a.hitFlash = kHitFlashSec;
         return AlienHit::Damaged;
     }
-    a.active = false;                // out of hp: destroyed
+    a.active = false;
     if (hitX != nullptr) {
         *hitX = a.x;
     }
@@ -145,7 +142,7 @@ int Aliens::firstInBeam(float x, float halfWidth, float gunY, float *contactY) c
             continue;
         }
         if (a.y + radius <= 0.0F) {
-            continue;   // not on screen yet: can't be hit
+            continue;
         }
         if (std::fabs(a.x - x) >= radius + halfWidth) {
             continue;

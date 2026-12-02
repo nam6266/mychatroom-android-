@@ -2,9 +2,9 @@
 #include <algorithm>
 
 namespace {
-    constexpr float kSizeOfScreenWidth = 0.07F;    // orb diameter
-    constexpr float kHitRadiusOfSize = 0.55F;      // a bit bigger than the orb: easy to grab
-    constexpr float kSpeedOfHeight = 0.22F;        // slow fall, ~4.5 s to cross the screen
+    constexpr float kSizeOfScreenWidth = 0.07F;
+    constexpr float kHitRadiusOfSize = 0.55F;
+    constexpr float kSpeedOfHeight = 0.22F;
 }
 
 PowerUps::PowerUps(std::size_t maxCount) : m_powerUps(maxCount) {}
@@ -46,7 +46,7 @@ void PowerUps::update(float dt) {
         }
         p.y += m_speed * dt;
         if (p.y - half > m_screenHeight) {
-            p.active = false;   // missed it
+            p.active = false;
         }
     }
 }

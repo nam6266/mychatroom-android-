@@ -1,7 +1,3 @@
-// JNI bridge between com.example.mychatroom.engine.SurvivorEngine (Kotlin) and
-// SurvivorLoop. Same pattern as alien_shooter/alien_shooter_jni.cpp: the Kotlin object keeps an
-// opaque jlong handle to its own SurvivorLoop.
-
 #include <jni.h>
 #include <vector>
 #include "SurvivorLoop.h"
@@ -11,7 +7,6 @@ namespace {
 }
 
 extern "C" {
-
 JNIEXPORT jlong JNICALL
 Java_com_example_mychatroom_engine_SurvivorEngine_nativeCreate(JNIEnv *, jobject, jint ticksPerSecond,
                                                                jint maxEnemies, jint maxBullets,
@@ -23,7 +18,7 @@ Java_com_example_mychatroom_engine_SurvivorEngine_nativeCreate(JNIEnv *, jobject
 
 JNIEXPORT void JNICALL
 Java_com_example_mychatroom_engine_SurvivorEngine_nativeDestroy(JNIEnv *, jobject, jlong handle) {
-    delete loopFrom(handle);   // ~SurvivorLoop stops and joins the logic thread
+    delete loopFrom(handle);
 }
 
 JNIEXPORT void JNICALL
@@ -66,5 +61,4 @@ Java_com_example_mychatroom_engine_SurvivorEngine_nativeGetSnapshot(JNIEnv *env,
     env->SetFloatArrayRegion(out, 0, written, scratch.data());
     return written;
 }
-
-} // extern "C"
+}

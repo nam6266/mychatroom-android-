@@ -8,7 +8,6 @@ namespace {
 
     float lerp(float from, float to, float t) { return from + (to - from) * t; }
 
-    // Interpolate an angle the short way round (179 deg -> -179 deg is a 2 deg turn).
     float lerpAngle(float from, float to, float t) {
         float d = std::fmod(to - from + kPi, 2.0F * kPi);
         if (d < 0.0F) {
@@ -24,7 +23,7 @@ SurvivorLoop::SurvivorLoop(int ticksPerSecond, std::size_t maxEnemies, std::size
           m_tickDuration(std::chrono::duration_cast<Clock::duration>(
                   std::chrono::duration<double>(1.0 / std::max(1, ticksPerSecond)))),
           m_world(maxEnemies, maxBullets, maxBlasts) {
-    m_snapshot.enemies.reserve(maxEnemies * 6);   // no allocation while playing
+    m_snapshot.enemies.reserve(maxEnemies * 6);
     m_snapshot.bullets.reserve(maxBullets * 5);
     m_snapshot.blasts.reserve(maxBlasts * 3);
 }
@@ -105,8 +104,6 @@ void SurvivorLoop::tick(float dt) {
     {
         std::lock_guard<std::mutex> lock(m_inputMutex);
         input = m_pending;
-        // The stick is a *state* (where it is now), so it stays for the next
-        // tick; only one-off events are cleared.
         m_pending.hasScreen = false;
         m_pending.restart = false;
     }
@@ -152,7 +149,7 @@ void SurvivorLoop::publish() {
             continue;
         }
         s.bullets.insert(s.bullets.end(), {b.x, b.prevX, b.y, b.prevY,
-                                           std::atan2(b.vx, -b.vy)});   // 0 = up, clockwise
+                                           std::atan2(b.vx, -b.vy)});
     }
     s.blastSize = m_world.blasts().size();
     s.blastDuration = m_world.blasts().duration();
@@ -172,15 +169,12 @@ int SurvivorLoop::writeSnapshot(float *out, int capacity) const {
     }
     std::lock_guard<std::mutex> lock(m_snapshotMutex);
     const Snapshot &s = m_snapshot;
-    // How far we are into the current tick (0..1): draw in between the last
-    // two ticks so motion is smooth at any screen refresh rate.
     float alpha = 1.0F;
     if (s.state == Running) {
         alpha = std::chrono::duration<float>(Clock::now() - s.tickTime).count() /
                 std::chrono::duration<float>(m_tickDuration).count();
         alpha = std::clamp(alpha, 0.0F, 1.0F);
     }
-    // Each group is limited by the room (in floats) left in `out`.
     int left = capacity - kHeaderSize;
     auto take = [&left](std::size_t available, int floatsEach) {
         const int n = std::min(static_cast<int>(available), left / floatsEach);
@@ -205,7 +199,6 @@ int SurvivorLoop::writeSnapshot(float *out, int capacity) const {
     out[11] = static_cast<float>(s.kills);
     out[12] = s.time;
 
-    // Animations (alien hover, explosions) advance to "now" between ticks.
     const float extraTime = s.state == Running
             ? std::min(std::chrono::duration<float>(Clock::now() - s.tickTime).count(),
                        std::chrono::duration<float>(m_tickDuration).count())
@@ -213,22 +206,22 @@ int SurvivorLoop::writeSnapshot(float *out, int capacity) const {
     float *dst = out + kHeaderSize;
     for (int i = 0; i < enemyCount; ++i) {
         const float *e = &s.enemies[static_cast<std::size_t>(i * 6)];
-        *dst++ = lerp(e[1], e[0], alpha);   // x
-        *dst++ = lerp(e[3], e[2], alpha);   // y
-        *dst++ = e[4] + extraTime;          // animation time
-        *dst++ = e[5];                      // 1 = just hit: orange frames
+        *dst++ = lerp(e[1], e[0], alpha);
+        *dst++ = lerp(e[3], e[2], alpha);
+        *dst++ = e[4] + extraTime;
+        *dst++ = e[5];
     }
     for (int i = 0; i < bulletCount; ++i) {
         const float *b = &s.bullets[static_cast<std::size_t>(i * 5)];
         *dst++ = lerp(b[1], b[0], alpha);
         *dst++ = lerp(b[3], b[2], alpha);
-        *dst++ = b[4];                      // flight direction
+        *dst++ = b[4];
     }
     for (int i = 0; i < blastCount; ++i) {
         const float *e = &s.blasts[static_cast<std::size_t>(i * 3)];
         *dst++ = e[0];
         *dst++ = e[1];
-        *dst++ = std::min(1.0F, (e[2] + extraTime) / s.blastDuration);   // progress 0..1
+        *dst++ = std::min(1.0F, (e[2] + extraTime) / s.blastDuration);
     }
     return static_cast<int>(dst - out);
 }

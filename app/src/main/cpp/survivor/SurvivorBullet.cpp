@@ -2,9 +2,9 @@
 #include <algorithm>
 
 namespace {
-    constexpr float kSizeOfScreenWidth = 0.022F;   // same bolt size as Alien Shooter
-    constexpr float kSpeedOfScreenWidth = 1.1F;    // ~2x the ship's speed
-    constexpr float kRangeOfScreenHeight = 0.55F;  // flies a bit past the screen edge
+    constexpr float kSizeOfScreenWidth = 0.022F;
+    constexpr float kSpeedOfScreenWidth = 1.1F;
+    constexpr float kRangeOfScreenHeight = 0.55F;
 }
 
 SurvivorBullets::SurvivorBullets(std::size_t maxCount) : m_bullets(maxCount) {}
@@ -42,13 +42,13 @@ void SurvivorBullets::fire(float x, float y, float dirX, float dirY) {
     auto slot = std::find_if(m_bullets.begin(), m_bullets.end(),
                              [](const SurvivorBulletState &b) { return !b.active; });
     if (slot == m_bullets.end()) {
-        return;   // pool full: skip this shot
+        return;
     }
     *slot = SurvivorBulletState{};
     slot->x = slot->prevX = x;
     slot->y = slot->prevY = y;
     slot->vx = dirX * m_speed;
     slot->vy = dirY * m_speed;
-    slot->life = m_range / m_speed;        // lifetime = range / speed
+    slot->life = m_range / m_speed;
     slot->active = true;
 }

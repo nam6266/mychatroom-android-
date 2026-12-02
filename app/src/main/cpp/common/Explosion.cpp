@@ -18,7 +18,7 @@ void Explosions::spawn(float x, float y, std::mt19937 &rng) {
             break;
         }
         if ((slot == nullptr) || e.age > slot->age) {
-            slot = &e;   // remember the oldest
+            slot = &e;
         }
     }
     if (slot == nullptr) {

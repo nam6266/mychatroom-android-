@@ -2,8 +2,6 @@
 #include <algorithm>
 
 namespace {
-    // If the thread falls this far behind (debugger, app in background),
-    // drop the missed ticks instead of fast-forwarding the game.
     constexpr auto kMaxLag = std::chrono::milliseconds(250);
 
     float lerp(float from, float to, float t) { return from + (to - from) * t; }
@@ -30,7 +28,7 @@ GameLoop::~GameLoop() {
 
 void GameLoop::start() {
     if (m_running.exchange(true)) {
-        return;   // already running
+        return;
     }
     m_thread = std::thread(&GameLoop::run, this);
 }
@@ -65,7 +63,7 @@ void GameLoop::setScreen(float width, float height) {
 
 void GameLoop::movePlayerBy(float dx) {
     std::lock_guard<std::mutex> lock(m_inputMutex);
-    m_pending.dx += dx;   // several drag events between ticks add up
+    m_pending.dx += dx;
 }
 
 void GameLoop::restart() {
@@ -80,7 +78,7 @@ void GameLoop::run() {
 
     while (m_running) {
         if (m_paused) {
-            publish();   // so the UI sees the Paused state
+            publish();
             std::unique_lock<std::mutex> lock(m_wakeMutex);
             m_wakeCv.wait(lock, [this] { return !m_paused || !m_running; });
             next = Clock::now();
@@ -137,7 +135,7 @@ void GameLoop::publish() {
 
     const Enemy &enemy = m_world.enemy();
     s.enemySize = enemy.size();
-    s.enemies.clear();   // keeps capacity: no allocation per tick
+    s.enemies.clear();
     for (const auto &e : enemy.enemies()) {
         if (!e.active) {
             continue;
@@ -218,7 +216,6 @@ void GameLoop::publish() {
         s.alienBlasts.push_back(e.age);
         s.alienBlasts.push_back(e.seed);
     }
-    // Hide the beam after game over (the ship is gone).
     s.laserTimeLeft = m_world.isGameOver() ? 0.0F : m_world.laserTimeLeft();
     s.laserTopY = m_world.laserTopY();
     s.laserWidth = m_world.laserWidth();
@@ -233,9 +230,6 @@ int GameLoop::writeSnapshot(float *out, int capacity) const {
     std::lock_guard<std::mutex> lock(m_snapshotMutex);
     const Snapshot &s = m_snapshot;
 
-    // The UI draws between the last two ticks: alpha = how far we are into
-    // the current tick. This keeps motion smooth even when the screen's
-    // refresh rate and the tick rate don't line up.
     float alpha = 1.0F;
     if (s.state == Running) {
         const auto sinceTick = Clock::now() - s.tickTime;
@@ -244,7 +238,6 @@ int GameLoop::writeSnapshot(float *out, int capacity) const {
         alpha = std::clamp(alpha, 0.0F, 1.0F);
     }
 
-    // Each group is limited by the room (in floats) left in `out`.
     int left = capacity - kHeaderSize;
     auto take = [&left](std::size_t available, int floatsEach) {
         const int n = std::min(static_cast<int>(available), left / floatsEach);
@@ -283,38 +276,36 @@ int GameLoop::writeSnapshot(float *out, int capacity) const {
     float *dst = out + kHeaderSize;
     for (int i = 0; i < enemyCount; ++i) {
         const float *e = &s.enemies[static_cast<std::size_t>(i * 4)];
-        *dst++ = lerp(e[1], e[0], alpha);   // x
-        *dst++ = lerp(e[3], e[2], alpha);   // y
+        *dst++ = lerp(e[1], e[0], alpha);
+        *dst++ = lerp(e[3], e[2], alpha);
     }
     for (int i = 0; i < bulletCount; ++i) {
         const float *b = &s.bullets[static_cast<std::size_t>(i * 4)];
-        *dst++ = lerp(b[1], b[0], alpha);   // x
-        *dst++ = lerp(b[3], b[2], alpha);   // y
+        *dst++ = lerp(b[1], b[0], alpha);
+        *dst++ = lerp(b[3], b[2], alpha);
     }
     for (int i = 0; i < powerUpCount; ++i) {
         const float *p = &s.powerUps[static_cast<std::size_t>(i * 5)];
-        *dst++ = lerp(p[1], p[0], alpha);   // x
-        *dst++ = lerp(p[3], p[2], alpha);   // y
-        *dst++ = p[4];                      // kind: 0 gun upgrade, 1 laser
+        *dst++ = lerp(p[1], p[0], alpha);
+        *dst++ = lerp(p[3], p[2], alpha);
+        *dst++ = p[4];
     }
-    // Explosions don't move, but their animation is advanced to "now" so it
-    // plays smoothly between ticks (also after game over).
     const float sinceTick = std::chrono::duration<float>(Clock::now() - s.tickTime).count();
     const float extraAge = s.state == Paused ? 0.0F
             : std::min(sinceTick, std::chrono::duration<float>(m_tickDuration).count());
     for (int i = 0; i < explosionCount; ++i) {
         const float *e = &s.explosions[static_cast<std::size_t>(i * 4)];
-        *dst++ = e[0];                                                           // x
-        *dst++ = e[1];                                                           // y
-        *dst++ = std::min(1.0F, (e[2] + extraAge) / s.explosionDuration);       // progress
-        *dst++ = e[3];                                                           // seed
+        *dst++ = e[0];
+        *dst++ = e[1];
+        *dst++ = std::min(1.0F, (e[2] + extraAge) / s.explosionDuration);
+        *dst++ = e[3];
     }
     for (int i = 0; i < alienCount; ++i) {
         const float *a = &s.aliens[static_cast<std::size_t>(i * 6)];
-        *dst++ = lerp(a[1], a[0], alpha);   // x
-        *dst++ = lerp(a[3], a[2], alpha);   // y
-        *dst++ = a[4] + extraAge;           // animation time (s), smooth between ticks
-        *dst++ = a[5];                      // 1 = just hit: draw the orange frames
+        *dst++ = lerp(a[1], a[0], alpha);
+        *dst++ = lerp(a[3], a[2], alpha);
+        *dst++ = a[4] + extraAge;
+        *dst++ = a[5];
     }
     for (int i = 0; i < alienBlastCount; ++i) {
         const float *e = &s.alienBlasts[static_cast<std::size_t>(i * 4)];
